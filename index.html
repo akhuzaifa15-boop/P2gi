@@ -94,6 +94,101 @@
   });
   document.getElementById("startBtn").addEventListener("click",()=>alert("Thanks for trying P2GI! The AI processing backend is not connected yet. Your selected video has not been uploaded or processed."));
   document.getElementById("year").textContent=new Date().getFullYear();
+</script> 
+  
+<!-- P2GI Authentication -->
+<div id="p2gi-auth" style="max-width:380px;margin:30px auto;padding:22px;background:#171717;color:white;border:1px solid #333;border-radius:14px;font-family:Arial,sans-serif">
+  <h2 style="text-align:center">Welcome to P2GI</h2>
+  <p style="text-align:center;color:#aaa">Sign up or login to continue</p>
+
+  <input id="p2gi-email" type="email" placeholder="Email address" style="box-sizing:border-box;width:100%;padding:13px;margin:8px 0;background:#222;color:white;border:1px solid #444;border-radius:8px">
+
+  <input id="p2gi-password" type="password" placeholder="Password (minimum 8 characters)" style="box-sizing:border-box;width:100%;padding:13px;margin:8px 0;background:#222;color:white;border:1px solid #444;border-radius:8px">
+
+  <button id="p2gi-signup" style="width:100%;padding:13px;margin-top:10px;background:#fff;color:#111;border:0;border-radius:8px;font-weight:bold">Create Account</button>
+
+  <button id="p2gi-login" style="width:100%;padding:13px;margin-top:10px;background:#292929;color:white;border:1px solid #555;border-radius:8px">Login</button>
+
+  <button id="p2gi-google" style="width:100%;padding:13px;margin-top:10px;background:#292929;color:white;border:1px solid #555;border-radius:8px">Continue with Google</button>
+
+  <p id="p2gi-message" style="font-size:13px;text-align:center;color:#bbb;overflow-wrap:anywhere"></p>
+  <div id="p2gi-account" style="display:none;text-align:center">
+    <p id="p2gi-user" style="overflow-wrap:anywhere"></p>
+    <button id="p2gi-logout" style="padding:10px 20px;border:0;border-radius:8px">Logout</button>
+  </div>
+</div>
+
+<script type="module">
+import { createClient } from
+'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = https://jzzkrpmikwxqnuehyxqc.supabase.co
+const SUPABASE_KEY = sb_publishable_7Ju5G50dCyKnyWHKTxvikA_P80rR6r_
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+const message = text => $('p2gi-message').textContent = text;
+
+async function showSession() {
+  const { data } = await supabase.auth.getSession();
+  const user = data.session?.user;
+
+  $('p2gi-account').style.display = user ? 'block' : 'none';
+  $('p2gi-user').textContent = user ? 'Logged in: ' + user.email : '';
+  $('p2gi-email').style.display = user ? 'none' : 'block';
+  $('p2gi-password').style.display = user ? 'none' : 'block';
+  $('p2gi-signup').style.display = user ? 'none' : 'block';
+  $('p2gi-login').style.display = user ? 'none' : 'block';
+  $('p2gi-google').style.display = user ? 'none' : 'block';
+}
+
+$('p2gi-signup').addEventListener('click', async () => {
+  const email = $('p2gi-email').value.trim();
+  const password = $('p2gi-password').value;
+
+  if (!email || password.length < 6) {
+    return message('Enter a valid email and password (minimum 6 characters).');
+  }
+
+  message('Creating account...');
+  const { error } = await supabase.auth.signUp({ email, password });
+
+  message(error ? error.message : 'Signup successful! Check your email to confirm your account.');
+});
+
+$('p2gi-login').addEventListener('click', async () => {
+  const email = $('p2gi-email').value.trim();
+  const password = $('p2gi-password').value;
+
+  message('Logging in...');
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+  if (error) message(error.message);
+  else {
+    message('Login successful!');
+    await showSession();
+  }
+});
+
+$('p2gi-google').addEventListener('click', async () => {
+  message('Connecting to Google...');
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.origin }
+  });
+
+  if (error) message(error.message);
+});
+
+$('p2gi-logout').addEventListener('click', async () => {
+  const { error } = await supabase.auth.signOut();
+  message(error ? error.message : 'Logged out successfully.');
+  await showSession();
+});
+
+supabase.auth.onAuthStateChange(() => showSession());
+await showSession();
 </script>
 </body>
 </html> <!-- P2GI production deployment -->
