@@ -203,7 +203,58 @@ $('p2gi-logout').addEventListener('click', async () => {
 });
 
 supabase.auth.onAuthStateChange(() => showSession());
-await showSession();
+
+$('p2gi-upload-btn').addEventListener('click', async () => {
+  const file = $('p2gi-video-file').files[0];
+  const status = $('p2gi-upload-status');
+  const button = $('p2gi-upload-btn');
+
+  if (!file) {
+    status.textContent = 'Please select a video first.';
+    return;
+  }
+
+  if (!file.type.startsWith('video/')) {
+    status.textContent = 'Please select a valid video file.';
+    return;
+  }
+
+  if (file.size > 50 * 1024 * 1024) {
+    status.textContent = 'Maximum upload size is 50 MB.';
+    return;
+  }
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+
+  if (!user) {
+    status.textContent = 'Please login first.';
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = 'Uploading your video...';
+
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const filePath = `${user.id}/${Date.now()}-${safeName}`;
+
+  const { data, error } = await supabase.storage
+    .from('p2gi-temp')
+    .upload(filePath, file, {
+      upsert: false,
+      contentType: file.type
+    });
+
+  button.disabled = false;
+
+  if (error) {
+    status.textContent = 'Upload failed: ' + error.message;
+  } else {
+    status.textContent = 'Upload successful! Your video is stored privately.';
+    $('p2gi-video-file').value = '';
+  }
+});
+  await showSession();
 </script>
 </body>
 </html> <!-- P2GI production deployment -->
