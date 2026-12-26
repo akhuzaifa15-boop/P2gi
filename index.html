@@ -149,6 +149,7 @@ async function showSession() {
   const user = data.session?.user;
 
   $('p2gi-account').style.display = user ? 'block' : 'none';
+  $('p2gi-upload').style.display = user ? 'block' : 'none';
   $('p2gi-user').textContent = user ? 'Logged in: ' + user.email : '';
   $('p2gi-email').style.display = user ? 'none' : 'block';
   $('p2gi-password').style.display = user ? 'none' : 'block';
