@@ -163,6 +163,8 @@ async function showSession() {
   $('p2gi-signup').style.display = user ? 'none' : 'block';
   $('p2gi-login').style.display = user ? 'none' : 'block';
   $('p2gi-google').style.display = user ? 'none' : 'block';
+$('p2gi-my-videos').style.display = user ? 'block' : 'none';
+if (user) await loadMyVideos(user);
 }
 
 $('p2gi-signup').addEventListener('click', async () => {
@@ -189,6 +191,74 @@ $('p2gi-login').addEventListener('click', async () => {
   if (error) message(error.message);
   else {
     message('Login successful!');
+ 
+async function loadMyVideos(user) {
+  const list = $('p2gi-video-list');
+  list.textContent = 'Loading your videos...';
+
+  const { data, error } = await supabase.storage
+    .from('p2gi-temp')
+    .list(user.id, {
+      limit: 100,
+      sortBy: { column: 'created_at', order: 'desc' }
+    });
+
+  if (error) {
+    list.textContent = 'Could not load videos: ' + error.message;
+    return;
+  }
+
+  const videos = (data || []).filter(item => item.name);
+
+  if (!videos.length) {
+    list.textContent = 'No uploaded videos yet.';
+    return;
+  }
+
+  list.replaceChildren();
+
+  videos.forEach(video => {
+    const row = document.createElement('div');
+    row.style.cssText =
+      'padding:12px;margin:10px 0;background:#252525;border-radius:8px;overflow-wrap:anywhere';
+
+    const name = document.createElement('p');
+    name.textContent = video.name;
+
+    const remove = document.createElement('button');
+    remove.textContent = 'Delete';
+    remove.style.cssText =
+      'padding:8px 14px;background:#922;color:white;border:0;border-radius:6px';
+
+    remove.addEventListener('click', async () => {
+      if (!confirm('Are you sure you want to delete this video?')) return;
+
+      remove.disabled = true;
+
+      const { error } = await supabase.storage
+        .from('p2gi-temp')
+        .remove([`${user.id}/${video.name}`]);
+
+      if (error) {
+        alert('Delete failed: ' + error.message);
+        remove.disabled = false;
+      } else {
+        await loadMyVideos(user);
+      }
+    });
+
+    row.append(name, remove);
+    list.append(row);
+  });
+}
+
+$('p2gi-refresh-videos').addEventListener('click', async () => {
+  const { data } = await supabase.auth.getSession();
+  if (data.session?.user) {
+    await loadMyVideos(data.session.user);
+  }
+});
+
     await showSession();
   }
 });
